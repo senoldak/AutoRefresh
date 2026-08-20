@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto Refresh Plus</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app-frame">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-wrap">
+            <span class="brand-name">Auto Refresh</span>
+            <span class="brand-badge-plus">PLUS</span>
+          </div>
+          <span id="targetUrlLabel" class="brand-domain">example.com</span>
+        </div>
+      </div>
+
+      <div class="header-tools">
+        <button id="btnTaskHub" class="hub-pill-btn" title="Aktif Görevler">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span class="hub-label">Hub</span>
+          <span id="hubActiveCount" class="hub-count">0</span>
+        </button>
+        <div id="statusBadge" class="status-indicator">
+          <span class="status-dot"></span>
+          <span id="statusText">DURDURULDU</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Guard Banner -->
+    <div id="unsupportedWarning" class="alert-banner hidden">
+      <span>⚠️ Korumalı tarayıcı sistem sayfasında yenileme başlatılamaz.</span>
+    </div>
+
+    <!-- Live Telemetry HUD -->
+    <section class="telemetry-cockpit">
+      <div class="radial-gauge">
+        <svg viewBox="0 0 64 64" class="gauge-svg">
+          <circle class="gauge-bg" cx="32" cy="32" r="26" stroke-width="4" fill="none" />
+          <circle id="progressCircle" class="gauge-fill" cx="32" cy="32" r="26" stroke-width="4" fill="none" stroke-dasharray="163.36" stroke-dashoffset="0" />
+        </svg>
+        <div class="gauge-center-text">
+          <span id="countdownVal" class="gauge-digits">--</span>
+          <span id="countdownUnit" class="gauge-tag">kalan</span>
+        </div>
+      </div>
+
+      <div class="cockpit-data-grid">
+        <div class="data-card">
+          <span class="data-key">Döngü Sayısı</span>
+          <span id="statRefreshCount" class="data-val">0</span>
+        </div>
+        <div class="data-card">
+          <span class="data-key">Etkin Aralık</span>
+          <span id="statInterval" class="data-val">10s</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Segmented Tab Navigation -->
+    <nav class="navigation-bar" role="tablist">
+      <button class="tab-item active" data-tab="timerTab" role="tab">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Zamanlayıcı
+      </button>
+      <button class="tab-item" data-tab="monitorTab" role="tab">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        Sayfa Takibi
+      </button>
+      <button class="tab-item" data-tab="clickerTab" role="tab">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 15l-3 3 7 7 3-3-7-7z"/><path d="M9 9l-3 3 7 7 3-3-7-7z"/></svg>
+        Tıklayıcı
+      </button>
+      <button class="tab-item" data-tab="settingsTab" role="tab">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Gelişmiş
+      </button>
+      <button class="tab-item" data-tab="hubTab" role="tab">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        Görevler
+      </button>
+    </nav>
+
+    <!-- Content Workspace -->
+    <main class="workspace-area">
+      <!-- TAB 1: ZAMANLAYICI -->
+      <section class="panel-section active" id="timerTab" role="tabpanel">
+        <div class="glass-module">
+          <div class="preset-pill-grid">
+            <button class="time-chip" data-sec="5">5s</button>
+            <button class="time-chip active" data-sec="10">10s</button>
+            <button class="time-chip" data-sec="15">15s</button>
+            <button class="time-chip" data-sec="30">30s</button>
+            <button class="time-chip" data-sec="60">1m</button>
+            <button class="time-chip" data-sec="300">5m</button>
+          </div>
+        </div>
+
+        <div class="glass-module">
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-heading">Özel Süre Girişi</span>
+              <span class="control-subtext">Belirlediğiniz tam saniye aralığı</span>
+            </div>
+            <div class="input-stepper-box">
+              <input type="number" id="customIntervalInput" min="1" max="86400" value="10" />
+              <span class="stepper-unit">sn</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-module">
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-heading">Rastgele Aralık</span>
+              <span class="control-subtext">Min/Max aralığında değişken yeniler</span>
+            </div>
+            <label class="craft-switch">
+              <input type="checkbox" id="randomToggle" />
+              <span class="switch-core"></span>
+            </label>
+          </div>
+
+          <div class="random-bounds-wrapper hidden" id="randomInputsContainer">
+            <div class="bound-col">
+              <span class="bound-label">En Az</span>
+              <input type="number" id="randomMin" min="1" value="5" />
+            </div>
+            <span class="bound-divider">➔</span>
+            <div class="bound-col">
+              <span class="bound-label">En Çok</span>
+              <input type="number" id="randomMax" min="2" value="20" />
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-module">
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-heading">Zamanlanmış Başlatma</span>
+              <span class="control-subtext">Hedef saat geldiğinde start verir</span>
+            </div>
+            <label class="craft-switch">
+              <input type="checkbox" id="scheduleStartToggle" />
+              <span class="switch-core"></span>
+            </label>
+          </div>
+
+          <div class="sub-drawer hidden" id="scheduleStartField">
+            <span class="drawer-label">Başlama Zamanı:</span>
+            <input type="time" id="scheduleStartTime" class="craft-time-input" step="1" />
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SAYFA TAKİBİ -->
+      <section class="panel-section" id="monitorTab" role="tabpanel">
+        <div class="glass-module">
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-heading">Sayfa İzleyiciyi Aç</span>
+              <span class="control-subtext">İçerik, fiyat ve stok değişikliklerini yakalar</span>
+            </div>
+            <label class="craft-switch">
+              <input type="checkbox" id="monitorToggle" />
+              <span class="switch-core"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="glass-module">
+          <div class="mode-segmented-control">
+            <label class="mode-pill">
+              <input type="radio" name="monitorKind" value="text" checked />
+              <span>Metin / Regex</span>
+            </label>
+            <label class="mode-pill">
+              <input type="radio" name="monitorKind" value="price" />
+              <span>Fiyat / Eşik</span>
+            </label>
+            <label class="mode-pill">
+              <input type="radio" name="monitorKind" value="xpath" />
+              <span>XPath</span>
+            </label>
+          </div>
+
+          <!-- Metin Grubu -->
+          <div id="monitorTextGroup" class="monitor-type-view">
+            <div class="field-button-group">
+              <input type="text" id="monitorKeyword" class="craft-input" placeholder="Hedef kelime (örn: Stokta Var)" />
+              <select id="presetKeywordsSelect" class="craft-select">
+                <option value="">Şablonlar...</option>
+                <option value="Stokta Var">Stokta Var</option>
+                <option value="Tükendi">Tükendi</option>
+                <option value="Sepete Ekle">Sepete Ekle</option>
+                <option value="Bilet Bulundu">Bilet Bulundu</option>
+              </select>
+            </div>
+            <div class="condition-inline-row">
+              <label class="condition-pill">
+                <input type="radio" name="monitorMode" value="found" checked />
+                <span>Belirdiğinde</span>
+              </label>
+              <label class="condition-pill">
+                <input type="radio" name="monitorMode" value="lost" />
+                <span>Kaybolduğunda</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Fiyat Grubu -->
+          <div id="monitorPriceGroup" class="monitor-type-view hidden">
+            <div class="field-button-group">
+              <input type="text" id="monitorPriceSelector" class="craft-input" placeholder="Fiyat CSS Seçici (.price)" />
+              <button id="btnPickPrice" class="btn-picker">🎯 Seç</button>
+            </div>
+            <div class="threshold-inline-row">
+              <select id="priceOperator" class="craft-select">
+                <option value="less">Değer ≤ (İndirim)</option>
+                <option value="greater">Değer ≥ (Stok)</option>
+              </select>
+              <input type="number" id="priceThresholdVal" class="threshold-field" placeholder="Hedef Değer" step="any" />
+            </div>
+          </div>
+
+          <!-- XPath Grubu -->
+          <div id="monitorXPathGroup" class="monitor-type-view hidden">
+            <input type="text" id="monitorXPathQuery" class="craft-input" placeholder="//button[contains(text(),'Satın Al')]" />
+          </div>
+        </div>
+
+        <div class="glass-module">
+          <div class="action-checkbox-grid">
+            <label class="action-check-item">
+              <input type="checkbox" id="monitorHighlight" checked />
+              <span>Vurgula</span>
+            </label>
+            <label class="action-check-item">
+              <input type="checkbox" id="monitorScrollTo" checked />
+              <span>Kaydır</span>
+            </label>
+            <label class="action-check-item">
+              <input type="checkbox" id="monitorPlayAudio" checked />
+              <span>Ses Çal</span>
+            </label>
+            <label class="action-check-item">
+              <input type="checkbox" id="monitorNotify" checked />
+              <span>Bildirim</span>
+            </label>
+            <label class="action-check-item">
+              <input type="checkbox" id="monitorStopOnMatch" checked />
+              <span>Durdur</span>
+            </label>
+            <label class="action-check-item">
+              <input type="checkbox" id="monitorSearchSource" />
+              <span>Kaynak Kod</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: TIKLAYICI -->
+      <section class="panel-section" id="clickerTab" role="tabpanel">
+        <div class="glass-module">
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-heading">Otomatik Tıklayıcıyı Aç</span>
+              <span class="control-subtext">Yenileme sonrası hedef butona tıklar</span>
+            </div>
+            <label class="craft-switch">
+              <input type="checkbox" id="clickerToggle" />
+              <span class="switch-core"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="glass-module">
+          <span class="module-label">Hedef Buton Seçici</span>
+          <div class="field-button-group">
+            <input type="text" id="clickerSelector" class="craft-input" placeholder="CSS Seçici: #buy-btn, .btn-primary" />
+            <button id="btnPickClicker" class="btn-picker">🎯 Butonu Seç</button>
+          </div>
+          <span class="module-hint">💡 Sayfadaki butona tıklayarak seçiciyi anında alabilirsiniz.</span>
+        </div>
+
+        <div class="glass-module">
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-heading">Tıklama Gecikmesi</span>
+              <span class="control-subtext">Sayfa yüklendikten sonra bekleme</span>
+            </div>
+            <div class="input-stepper-box">
+              <input type="number" id="clickerDelay" min="0" step="100" value="500" />
+              <span class="stepper-unit">ms</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: GELİŞMİŞ AYARLAR (2 KOLONLU DÜZEN) -->
+      <section class="panel-section" id="settingsTab" role="tabpanel">
+        <div class="glass-module">
+          <div class="compact-grid-2col">
+            <div class="switch-cell">
+              <span class="cell-label">Sayfa İçi Widget</span>
+              <label class="craft-switch">
+                <input type="checkbox" id="inPageWidgetToggle" checked />
+                <span class="switch-core"></span>
+              </label>
+            </div>
+            <div class="switch-cell">
+              <span class="cell-label">Yazarken Duraklat</span>
+              <label class="craft-switch">
+                <input type="checkbox" id="pauseOnInteractionToggle" checked />
+                <span class="switch-core"></span>
+              </label>
+            </div>
+            <div class="switch-cell">
+              <span class="cell-label">Captcha/404 Koruması</span>
+              <label class="craft-switch">
+                <input type="checkbox" id="guardCaptchaToggle" checked />
+                <span class="switch-core"></span>
+              </label>
+            </div>
+            <div class="switch-cell">
+              <span class="cell-label">Uykuyu Engelle</span>
+              <label class="craft-switch">
+                <input type="checkbox" id="keepAwakeToggle" />
+                <span class="switch-core"></span>
+              </label>
+            </div>
+            <div class="switch-cell">
+              <span class="cell-label">Hard Reload (NoCache)</span>
+              <label class="craft-switch">
+                <input type="checkbox" id="hardReloadToggle" />
+                <span class="switch-core"></span>
+              </label>
+            </div>
+            <div class="switch-cell">
+              <span class="cell-label">Aşağı Kaydır (Scroll)</span>
+              <label class="craft-switch">
+                <input type="checkbox" id="autoScrollToggle" />
+                <span class="switch-core"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-module">
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-heading">Maksimum Döngü Limiti</span>
+              <span class="control-subtext">Belirli sayıda yenilemeden sonra durdur</span>
+            </div>
+            <label class="craft-switch">
+              <input type="checkbox" id="maxRefreshesToggle" />
+              <span class="switch-core"></span>
+            </label>
+          </div>
+
+          <div class="sub-drawer hidden" id="maxRefreshesField">
+            <span class="drawer-label">Maksimum Sayı:</span>
+            <div class="input-stepper-box">
+              <input type="number" id="maxRefreshesLimit" min="1" value="50" />
+              <span class="stepper-unit">kez</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-module">
+          <div class="duo-config-row">
+            <div class="duo-col">
+              <span class="module-label">Discord / Webhook URL</span>
+              <input type="url" id="webhookUrlInput" class="craft-input" placeholder="https://discord.com/api/webhooks/..." />
+            </div>
+            <div class="duo-col-fixed">
+              <span class="module-label">Ayar Profili</span>
+              <div class="profile-actions-wrap">
+                <button id="btnExportConfig" class="craft-btn-outline">💾 İndir</button>
+                <label class="craft-btn-outline">
+                  📥 Yükle
+                  <input type="file" id="fileImportConfig" accept=".json" style="display:none;" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: GÖREV YÖNETİCİSİ (HUB) -->
+      <section class="panel-section" id="hubTab" role="tabpanel">
+        <div class="hub-bar">
+          <span class="hub-bar-heading">Aktif Çalışan Sekmeler</span>
+          <button id="btnStopAllHub" class="btn-kill-all">Tümünü Durdur</button>
+        </div>
+        <div id="hubTaskList" class="hub-task-stream">
+          <p class="hub-empty">Henüz aktif bir yenileme görevi bulunmuyor.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Master Action Bar -->
+    <footer class="app-action-bar">
+      <button id="startBtn" class="master-action-btn start-theme">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Yenilemeyi Başlat (Alt+R)
+      </button>
+      <button id="stopBtn" class="master-action-btn stop-theme hidden">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        Durdur (Alt+R)
+      </button>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
